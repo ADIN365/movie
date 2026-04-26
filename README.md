@@ -29,6 +29,23 @@ To learn more about Next.js, take a look at the following resources:
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
+## GitHub Actions secrets
+
+The workflows in `.github/workflows/` require these repository secrets:
+
+| Secret        | Purpose                                                                        |
+| ------------- | ------------------------------------------------------------------------------ |
+| `SITE_URL`    | Public origin of the deployed site (e.g. `https://kdb.example.com`). No trailing slash required — the workflow strips it. |
+| `CRON_SECRET` | Shared secret sent as `x-cron-secret`. Must equal the `CRON_SECRET` env var on the deployed app. ≥16 chars. |
+
+Set them at **Settings → Secrets and variables → Actions → New repository secret**.
+
+Workflows:
+
+- **`sync-contents.yml`** — daily 03:00 KST (18:00 UTC). Calls `POST /api/cron/sync-contents?type=all&pages=5`. `workflow_dispatch` accepts `type` and `pages` overrides.
+- **`sync-ai-reviews.yml`** — hourly. Calls `POST /api/cron/sync-ai-reviews?batch_size=50`. `workflow_dispatch` accepts `batch_size`.
+- **`health-check.yml`** — daily 09:00 KST (00:00 UTC). Calls `GET /api/cron/health`. On failure opens an issue via `peter-evans/create-issue-from-file` with the response body attached.
+
 ## Deploy on Vercel
 
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.

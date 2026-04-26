@@ -1,0 +1,50 @@
+name: sync-ai-reviews
+
+on:
+  schedule:
+    # Top of every hour (UTC)
+    - cron: "0 * * * *"
+  workflow_dispatch:
+    inputs:
+      batch_size:
+        description: "Number of contents to review this run (1-200)"
+        required: false
+        default: "50"
+
+jobs:
+  generate:
+    name: Generate AI reviews via /api/cron/sync-ai-reviews
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SITE_URL: ${{ secrets.SITE_URL }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - name: Validate secrets
+        run: |
+          if [ -z "$SITE_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "::error::SITE_URL or CRON_SECRET secret is missing"
+            exit 1
+          fi
+
+      - name: Call sync-ai-reviews endpoint
+        run: |
+          set -euo pipefail
+          BATCH="${{ github.event.inputs.batch_size || '50' }}"
+          URL="${SITE_URL%/}/api/cron/sync-ai-reviews?batch_size=${BATCH}"
+          echo "POST ${URL}"
+          HTTP_CODE=$(curl -sS -X POST \
+            -H "x-cron-secret: ${CRON_SECRET}" \
+            -H "content-type: application/json" \
+            -o response.json \
+            -w "%{http_code}" \
+            --max-time 600 \
+            "${URL}") || HTTP_CODE="000"
+          echo "HTTP ${HTTP_CODE}"
+          echo "--- response ---"
+          cat response.json || true
+          echo
+          if [ "${HTTP_CODE}" != "200" ]; then
+            echo "::error::sync-ai-reviews failed with HTTP ${HTTP_CODE}"
+            exit 1
+          fi

@@ -1,65 +1,168 @@
-import Image from "next/image";
+import type { Metadata } from "next";
 
-export default function Home() {
+import { BannerSlot } from "@/components/ads/banner-slot";
+import { CurationCard } from "@/components/home/curation-card";
+import { HeroSlider } from "@/components/home/hero-slider";
+import { CardGrid, HomeSection } from "@/components/home/section";
+import { ContentCard } from "@/components/ui/content-card";
+import {
+  getCurations,
+  getHero,
+  getLatestMovies,
+  getOnOtt,
+  getPopularByType,
+  getTopPopular,
+  type HomeCard,
+} from "@/lib/queries/home";
+
+export const revalidate = 3600;
+
+const CURATION_FALLBACKS = [
+  {
+    title: "올해의 한국 영화",
+    description: "2026년 한국 극장가를 휩쓴 작품들",
+    href: "/collections/best-of-2026-korean-movies",
+  },
+  {
+    title: "넷플릭스 한국 드라마",
+    description: "지금 OTT에서 가장 많이 보는 시리즈",
+    href: "/collections/netflix-korean-dramas",
+  },
+  {
+    title: "주말 정주행 예능",
+    description: "회차당 부담 적은 인기 예능 모음",
+    href: "/collections/weekend-variety",
+  },
+  {
+    title: "일본 애니 입문",
+    description: "처음 보는 사람도 빠져드는 입문작 4선",
+    href: "/collections/anime-starter-pack",
+  },
+];
+
+export async function generateMetadata(): Promise<Metadata> {
+  const hero = await getHero();
+  const ogImage = hero[0]?.backdrop_url ?? undefined;
+  const description =
+    "한국에서 볼 수 있는 영화·드라마·예능·애니메이션의 출연진, 평점, OTT 정보, 트레일러를 한 곳에서. 매일 업데이트되는 한국 시청자 맞춤 데이터베이스.";
+  return {
+    title: "한국 영화·드라마·예능·애니 정보 | kdb",
+    description,
+    openGraph: {
+      title: "한국 영화·드라마·예능·애니 정보 | kdb",
+      description,
+      type: "website",
+      images: ogImage ? [{ url: ogImage }] : undefined,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: "한국 영화·드라마·예능·애니 정보 | kdb",
+      description,
+      images: ogImage ? [ogImage] : undefined,
+    },
+  };
+}
+
+export default async function HomePage() {
+  const [hero, top, ott, latestMovies, popDramas, popVariety, popAnime, curations] =
+    await Promise.all([
+      getHero(),
+      getTopPopular(12),
+      getOnOtt(12),
+      getLatestMovies(6),
+      getPopularByType("drama", 6),
+      getPopularByType("variety", 6),
+      getPopularByType("anime", 6),
+      getCurations(4),
+    ]);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <div className="mx-auto w-full max-w-[1280px] space-y-10 px-4 py-6 sm:px-6 sm:py-8">
+      <HeroSlider items={hero} />
+
+      <HomeSection title="오늘의 추천">
+        <CardGrid>
+          {top.map((c, i) => (
+            <CardItem key={c.id} c={c} priority={i < 6} />
+          ))}
+        </CardGrid>
+      </HomeSection>
+
+      <HomeSection title="지금 OTT에서 볼 수 있는">
+        {ott.length > 0 ? (
+          <CardGrid>
+            {ott.map((c) => (
+              <CardItem key={c.id} c={c} />
+            ))}
+          </CardGrid>
+        ) : (
+          <p className="text-sm text-[var(--muted-foreground)]">
+            아직 등록된 OTT 시청 정보가 없습니다.
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+        )}
+      </HomeSection>
+
+      <HomeSection title="최신 한국 영화" moreHref="/movies">
+        <CardGrid>
+          {latestMovies.map((c) => (
+            <CardItem key={c.id} c={c} />
+          ))}
+        </CardGrid>
+      </HomeSection>
+
+      <BannerSlot slot="list-inline" />
+
+      <HomeSection title="인기 드라마" moreHref="/dramas">
+        <CardGrid>
+          {popDramas.map((c) => (
+            <CardItem key={c.id} c={c} />
+          ))}
+        </CardGrid>
+      </HomeSection>
+
+      <HomeSection title="인기 예능" moreHref="/variety">
+        <CardGrid>
+          {popVariety.map((c) => (
+            <CardItem key={c.id} c={c} />
+          ))}
+        </CardGrid>
+      </HomeSection>
+
+      <HomeSection title="인기 애니" moreHref="/anime">
+        <CardGrid>
+          {popAnime.map((c) => (
+            <CardItem key={c.id} c={c} />
+          ))}
+        </CardGrid>
+      </HomeSection>
+
+      <HomeSection title="큐레이션">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <CurationCard
+              key={curations[i]?.id ?? `fallback-${i}`}
+              collection={curations[i]}
+              fallback={CURATION_FALLBACKS[i]}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          ))}
         </div>
-      </main>
+      </HomeSection>
     </div>
+  );
+}
+
+function CardItem({ c, priority }: { c: HomeCard; priority?: boolean }) {
+  return (
+    <ContentCard
+      id={c.id}
+      slug={c.slug}
+      type={c.type}
+      titleKo={c.title_ko}
+      year={c.year}
+      posterUrl={c.poster_url}
+      rating={c.rating}
+      voteCount={c.vote_count}
+      priority={priority}
+    />
   );
 }

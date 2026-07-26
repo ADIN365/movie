@@ -76,11 +76,12 @@ export const KmdbDocSchema = z
 export const KmdbResultSchema = z.object({
   TotalCount: z.number().optional(),
   Count: z.number().optional(),
-  Result: z
+  Data: z
     .array(
       z.object({
+        CollName: z.string().optional(),
         Result: z.array(KmdbDocSchema).default([]),
-        ResultCount: z.number().optional(),
+        Count: z.number().optional(),
         TotalCount: z.number().optional(),
       }),
     )

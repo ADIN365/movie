@@ -9,7 +9,12 @@
     "lint": "eslint",
     "seed": "NODE_OPTIONS='--conditions=react-server' tsx scripts/seed.ts",
     "seed:contents": "NODE_OPTIONS='--conditions=react-server' tsx scripts/seed.ts --only=contents",
-    "normalize:reviews": "tsx scripts/normalize-reviews.ts"
+    "normalize:reviews": "tsx scripts/normalize-reviews.ts",
+    "test:kmdb": "NODE_OPTIONS='--conditions=react-server' tsx scripts/test-kmdb.ts",
+    "backfill:kmdb": "NODE_OPTIONS='--conditions=react-server' tsx scripts/backfill-kmdb.ts",
+    "cf:build": "opennextjs-cloudflare build",
+    "cf:preview": "opennextjs-cloudflare build && wrangler dev",
+    "cf:deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
   },
   "dependencies": {
     "@base-ui/react": "^1.4.1",
@@ -32,6 +37,7 @@
   },
   "devDependencies": {
     "@next/env": "^16.2.4",
+    "@opennextjs/cloudflare": "^1.19.4",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
@@ -41,6 +47,7 @@
     "eslint-config-next": "16.2.4",
     "tailwindcss": "^4",
     "tsx": "^4.21.0",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wrangler": "^4.85.0"
   }
 }

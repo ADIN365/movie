@@ -126,7 +126,7 @@ async function kmdbFetch(query: Record<string, QueryValue>) {
       res.status,
     );
   }
-  return parsed.data.Result.flatMap((b) => b.Result);
+  return parsed.data.Data.flatMap((b) => b.Result);
 }
 
 // =========================================================================
